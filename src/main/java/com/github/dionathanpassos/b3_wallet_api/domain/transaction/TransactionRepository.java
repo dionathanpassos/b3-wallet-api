@@ -37,4 +37,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Optional<Transaction> findByIdAndAccountUser(Long id, User user);
 
     List<Transaction> findAllByAccountUserAndAssetAndAccountAndIdNotOrderByTransactionDateAscIdAsc(User user, Asset asset, Account account, Long id);
+
+    List<Transaction> findAllByAccountOrderByTransactionDateAsc(Account account);
+
+    List<Transaction> findAllByAccountAndTransactionDateLessThanEqualOrderByTransactionDateAscIdAsc(Account account, LocalDate referenceDate);
+
+    List<Transaction> findAllByAccountAndTransactionDateBetweenOrderByTransactionDateAscIdAsc(Account account, LocalDate firstDate, LocalDate snapshotDate);
+
+
+    Optional<Transaction> findFirstByAccountOrderByTransactionDateAsc(Account account);
 }

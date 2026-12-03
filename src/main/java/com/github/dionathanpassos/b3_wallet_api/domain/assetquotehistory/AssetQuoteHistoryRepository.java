@@ -19,4 +19,6 @@ public interface AssetQuoteHistoryRepository extends JpaRepository<AssetQuoteHis
     Set<LocalDate> findExistingDatesByAsset(
             @Param("asset") Asset asset
     );
+
+    AssetQuoteHistory findFirstByAssetAndQuoteDateBetweenOrderByQuoteDateDesc(Asset asset, LocalDate startOfMonth, LocalDate endOfMonth);
 }

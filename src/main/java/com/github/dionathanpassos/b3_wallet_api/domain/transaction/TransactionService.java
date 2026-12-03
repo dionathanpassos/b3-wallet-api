@@ -10,6 +10,7 @@ import com.github.dionathanpassos.b3_wallet_api.domain.accountasset.PositionServ
 import com.github.dionathanpassos.b3_wallet_api.domain.asset.Asset;
 import com.github.dionathanpassos.b3_wallet_api.domain.asset.AssetRepository;
 import com.github.dionathanpassos.b3_wallet_api.domain.assetquote.AssetQuoteService;
+import com.github.dionathanpassos.b3_wallet_api.domain.portfoliosnapshot.PortfolioSnapshotService;
 import com.github.dionathanpassos.b3_wallet_api.domain.transaction.dto.TransactionRequestDTO;
 import com.github.dionathanpassos.b3_wallet_api.domain.transaction.dto.TransactionResponseDTO;
 import com.github.dionathanpassos.b3_wallet_api.domain.user.User;
@@ -35,7 +36,7 @@ public class TransactionService {
     private final AuthenticatedUser authenticatedUser;
     private final TransactionMapper transactionMapper;
     private final PositionService positionService;
-    private final AccountAssetRepository accountAssetRepository;
+    private final PortfolioSnapshotService portfolioSnapshotService;
 
     private final AssetQuoteService assetQuoteService;
 
@@ -69,6 +70,7 @@ public class TransactionService {
 
         Transaction saved = transactionRepository.save(transaction);
         positionService.processTransaction(saved);
+        portfolioSnapshotService.recalculateSnapshot(saved);
         return transactionMapper.fromEntity(saved);
     }
 
@@ -106,25 +108,32 @@ public class TransactionService {
         Transaction transaction = transactionRepository.findByIdAndAccountUser(id, user)
                 .orElseThrow(() -> new ResourceNotFoundException("Transação não encontrada"));
 
+        Account account = transaction.getAccount();
+
         List<Transaction> transactions = transactionRepository.findAllByAccountUserAndAssetAndAccountAndIdNotOrderByTransactionDateAscIdAsc(
                 user,
                 transaction.getAsset(),
-                transaction.getAccount(),
+                account,
                 transaction.getId()
         );
 
         try {
             positionService.recalculatePosition(
                     transactions,
-                    transaction.getAccount(),
+                    account,
                     transaction.getAsset(),
                     user
             );
+
+
         } catch (BusinessException ex) {
             throw new BusinessException("Esta transação não pode ser removida porque existem operações mais recentes vinculadas a este ativo. Exclua as transações mais novas primeiro.");
         }
 
         transactionRepository.delete(transaction);
+        transactionRepository.flush();
+
+        portfolioSnapshotService.recalculateSnapshot(transactions.getFirst());
     }
 
 
