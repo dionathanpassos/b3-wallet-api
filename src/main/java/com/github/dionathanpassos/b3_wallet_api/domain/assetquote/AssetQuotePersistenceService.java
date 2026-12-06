@@ -22,7 +22,7 @@ public class AssetQuotePersistenceService {
     @Transactional
     public void processQuote(ExternalAssetQuoteDTO quote) {
 
-        Asset asset = assetRepository.findByTicker(quote.ticket())
+        Asset asset = assetRepository.findByTickerIgnoreCase(quote.ticket())
                 .orElseThrow(() -> new ResourceNotFoundException("Ativo não encontrado"));
 
         Optional<AssetQuote> assetQuoteOpt = assetQuoteRepository.findByAsset(asset);
