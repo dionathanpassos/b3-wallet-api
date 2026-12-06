@@ -1,12 +1,10 @@
 package com.github.dionathanpassos.b3_wallet_api.domain.asset;
 
-import com.github.dionathanpassos.b3_wallet_api.domain.asset.dto.AssetResponse;
 import com.github.dionathanpassos.b3_wallet_api.domain.asset.dto.AssetResponseDTO;
 import com.github.dionathanpassos.b3_wallet_api.exception.ResourceNotFoundException;
 import com.github.dionathanpassos.b3_wallet_api.infra.asset.integration.AssetCatalogProvider;
 import com.github.dionathanpassos.b3_wallet_api.infra.asset.integration.ExternalAssetDTO;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;

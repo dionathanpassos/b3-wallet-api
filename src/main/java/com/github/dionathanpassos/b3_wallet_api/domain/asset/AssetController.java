@@ -1,6 +1,5 @@
 package com.github.dionathanpassos.b3_wallet_api.domain.asset;
 
-import com.github.dionathanpassos.b3_wallet_api.domain.asset.dto.AssetResponse;
 import com.github.dionathanpassos.b3_wallet_api.domain.asset.dto.AssetResponseDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
