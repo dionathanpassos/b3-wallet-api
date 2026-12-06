@@ -9,7 +9,10 @@ import java.time.LocalDate;
 public record TransactionResponseDTO(
         Long id,
         Long accountId,
+        String accountName,
         Long assetId,
+        String ticker,
+        String logoUrl,
         TransactionType type,
         Long quantity,
         BigDecimal unitPrice,

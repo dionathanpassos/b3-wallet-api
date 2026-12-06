@@ -8,6 +8,9 @@ import org.mapstruct.Mapping;
 public interface TransactionMapper {
 
     @Mapping(target = "accountId", source = "account.id")
+    @Mapping(target = "accountName", source = "account.name")
     @Mapping(target = "assetId", source = "asset.id")
+    @Mapping(target = "ticker", source = "asset.ticker")
+    @Mapping(target = "logoUrl", source = "asset.logoUrl")
     TransactionResponseDTO fromEntity(Transaction transaction);
 }
