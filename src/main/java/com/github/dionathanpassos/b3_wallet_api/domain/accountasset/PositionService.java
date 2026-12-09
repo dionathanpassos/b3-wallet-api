@@ -2,7 +2,11 @@ package com.github.dionathanpassos.b3_wallet_api.domain.accountasset;
 
 import com.github.dionathanpassos.b3_wallet_api.config.security.AuthenticatedUser;
 import com.github.dionathanpassos.b3_wallet_api.domain.account.Account;
+import com.github.dionathanpassos.b3_wallet_api.domain.accountasset.dto.AccountAssetResponseDTO;
 import com.github.dionathanpassos.b3_wallet_api.domain.asset.Asset;
+import com.github.dionathanpassos.b3_wallet_api.domain.asset.AssetType;
+import com.github.dionathanpassos.b3_wallet_api.domain.assetquote.AssetQuote;
+import com.github.dionathanpassos.b3_wallet_api.domain.assetquote.AssetQuoteRepository;
 import com.github.dionathanpassos.b3_wallet_api.domain.transaction.Transaction;
 import com.github.dionathanpassos.b3_wallet_api.domain.transaction.TransactionType;
 import com.github.dionathanpassos.b3_wallet_api.domain.user.User;
@@ -14,13 +18,20 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.apache.logging.log4j.BridgeAware;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +39,8 @@ public class PositionService {
 
     private final AccountAssetRepository accountAssetRepository;
     private final AuthenticatedUser authenticatedUser;
+    private final AccountAssetMapper accountAssetMapper;
+    private final AssetQuoteRepository assetQuoteRepository;
 
 
     @Transactional
@@ -99,6 +112,67 @@ public class PositionService {
 
     private User getCurrentUser() {
         return authenticatedUser.getAuthenticatedUser();
+    }
+
+    public Page<AccountAssetResponseDTO> findAll(
+            AssetType type,
+            Long accountId,
+            Pageable pageable
+    ) {
+        User user = getCurrentUser();
+
+        Page<AccountAsset> positions = accountAssetRepository.findAllFiltered(user, type, accountId, pageable);
+
+        List<Asset> assets = positions.stream()
+                .map(AccountAsset::getAsset)
+                .toList();
+
+        List<AssetQuote> assetQuotes = assetQuoteRepository.findAllByAssetIn(assets);
+
+        Map<Object, BigDecimal> priceByAssetId = assetQuotes.stream()
+                .collect(Collectors.toMap(
+                        quote -> quote.getAsset().getId(),
+                        AssetQuote::getPrice
+                ));
+
+        return positions.map(position -> {
+
+            BigDecimal price = priceByAssetId.get(position.getAsset().getId());
+            BigDecimal totalInvested = position.getTotalInvested();
+            BigDecimal marketValue = null;
+            BigDecimal profitability = null;
+            BigDecimal totalProfit = null;
+
+            if (price != null) {
+                marketValue = price.multiply(BigDecimal.valueOf(position.getQuantity()));
+
+                if (totalInvested != null && totalInvested.compareTo(BigDecimal.ZERO) > 0) {
+
+                    totalProfit = marketValue.subtract(totalInvested);
+
+                    profitability = totalProfit
+                            .divide(totalInvested, 6, RoundingMode.HALF_EVEN)
+                            .multiply(BigDecimal.valueOf(100))
+                            .setScale(2, RoundingMode.HALF_EVEN);
+                }
+
+            }
+
+            return new AccountAssetResponseDTO(
+                    position.getId(),
+                    position.getAccount().getName(),
+                    position.getAsset().getTicker(),
+                    position.getQuantity(),
+                    position.getAveragePrice(),
+                    price,
+                    profitability,
+                    totalProfit,
+                    totalInvested,
+                    marketValue,
+                    position.getAsset().getLogoUrl()
+            );
+        });
+
     }
 
 }

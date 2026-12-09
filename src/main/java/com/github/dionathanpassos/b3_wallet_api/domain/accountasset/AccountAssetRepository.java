@@ -2,8 +2,11 @@ package com.github.dionathanpassos.b3_wallet_api.domain.accountasset;
 
 import com.github.dionathanpassos.b3_wallet_api.domain.account.Account;
 import com.github.dionathanpassos.b3_wallet_api.domain.asset.Asset;
+import com.github.dionathanpassos.b3_wallet_api.domain.asset.AssetType;
 import com.github.dionathanpassos.b3_wallet_api.domain.dashboard.projection.CategoryTotalProjection;
 import com.github.dionathanpassos.b3_wallet_api.domain.user.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,5 +33,18 @@ public interface AccountAssetRepository extends JpaRepository<AccountAsset, Long
             "GROUP BY a.type")
     List<CategoryTotalProjection> sumAmountByCategory(
             @Param("user") User user
+    );
+
+    @Query("SELECT aa FROM AccountAsset aa " +
+            "JOIN aa.account acc " +
+            "JOIN aa.asset ass " +
+            "WHERE acc.user = :user " +
+            "AND (:type IS NULL OR ass.type = :type) " +
+            "AND (:accountId IS NULL OR aa.account.id = :accountId)")
+    Page<AccountAsset> findAllFiltered(
+            @Param("user") User user,
+            @Param("type") AssetType type,
+            @Param("accountId") Long accountId,
+            Pageable pageable
     );
 }
