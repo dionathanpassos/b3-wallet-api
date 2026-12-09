@@ -38,9 +38,13 @@ public class DashboardService {
         BigDecimal totalPatrimony = getPatrimony(positions);
         BigDecimal totalInvested = getTotalInvested(positions);
         BigDecimal totalProfit = totalPatrimony.subtract(totalInvested);
-        BigDecimal profitability = totalProfit.divide(totalPatrimony, 4, RoundingMode.HALF_EVEN)
-                .multiply(BigDecimal.valueOf(100))
-                .setScale(2, RoundingMode.HALF_EVEN);
+        BigDecimal profitability = BigDecimal.ZERO;
+
+        if (totalPatrimony.compareTo(BigDecimal.ZERO) > 0) {
+            profitability = totalProfit.divide(totalInvested, 6, RoundingMode.HALF_EVEN)
+                    .multiply(BigDecimal.valueOf(100))
+                    .setScale(2, RoundingMode.HALF_EVEN);
+        }
 
         return new SummaryDashboardDTO(
                 totalPatrimony,
