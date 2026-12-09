@@ -33,6 +33,7 @@ public class TokenService {
         return JWT.create()
                 .withIssuer(ISSUER)
                 .withAudience(AUDIENCE)
+                .withClaim("name", user.getFirstName())
                 .withClaim("type", "access")
                 .withSubject(user.getId().toString())
                 .withExpiresAt(Instant.now().plus(7000, ChronoUnit.MINUTES))
@@ -47,6 +48,7 @@ public class TokenService {
                 .withIssuer(ISSUER)
                 .withAudience(AUDIENCE)
                 .withClaim("type", "refresh")
+                .withClaim("name", user.getFirstName())
                 .withSubject(user.getId().toString())
                 .withExpiresAt(Instant.now().plus(7, ChronoUnit.DAYS))
                 .sign(algorithm);
