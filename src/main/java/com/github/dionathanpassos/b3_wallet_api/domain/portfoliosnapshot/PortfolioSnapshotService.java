@@ -64,16 +64,19 @@ public class PortfolioSnapshotService {
         }
 
         Account account = transaction.getAccount();
+        resetSnapshot(account);
 
         transactionRepository.findFirstByAccountOrderByTransactionDateAsc(account)
-                .ifPresent(firstTransaction -> {
-                    processSnapshots(firstTransaction.getTransactionDate(), startMonthDate, account, true);
-                });
+                .ifPresent(
+                        firstTransaction -> {
+                            processSnapshots(firstTransaction.getTransactionDate(), firstTransaction.getTransactionDate(), account, true);
+                        }
+                );
     }
 
     private void processSnapshots(
             LocalDate firstTransactionDate, //primeira transacao cadastrada do account
-            LocalDate startMonthDate, // Mes onde o processamento vai comecar (while)
+            LocalDate startMonthDate, // Mes/ano onde iniciara o recalculo do snapshot
             Account account,
             boolean overwriteExisting //true para recalcular e atualizar - false para pular e criar apenas o que esta faltando
     ) {
@@ -156,6 +159,15 @@ public class PortfolioSnapshotService {
 
             current = current.plusMonths(1);
         }
+    }
+
+    private void resetSnapshot(Account account) {
+        List<PortfolioSnapshot> snapshots = portfolioSnapshotRepository.findAllByAccount(account);
+
+        snapshotItemRepository.deleteAllBySnapshotIn(snapshots);
+        snapshotItemRepository.flush();
+        portfolioSnapshotRepository.deleteAllInBatch(snapshots);
+
     }
 
 }
