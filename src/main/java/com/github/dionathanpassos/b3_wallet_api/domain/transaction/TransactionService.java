@@ -133,7 +133,7 @@ public class TransactionService {
         transactionRepository.delete(transaction);
         transactionRepository.flush();
 
-        portfolioSnapshotService.recalculateSnapshot(transactions.getFirst());
+        portfolioSnapshotService.recalculateSnapshot(transaction);
     }
 
 
