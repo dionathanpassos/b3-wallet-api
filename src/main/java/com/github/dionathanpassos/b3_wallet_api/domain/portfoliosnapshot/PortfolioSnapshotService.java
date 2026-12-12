@@ -84,10 +84,11 @@ public class PortfolioSnapshotService {
         YearMonth lastMonthComplete = YearMonth.now(B3_ZONE).minusMonths(1);
 
         while (!current.isAfter(lastMonthComplete)) {
-            LocalDate snapshotDate = current.atEndOfMonth();
+            LocalDate snapshotEndOfMonthDate = current.atEndOfMonth();
+            LocalDate snapshotStartOfMonth = snapshotEndOfMonthDate.withDayOfMonth(1);
 
             Optional<PortfolioSnapshot> snapshotOpt = portfolioSnapshotRepository
-                    .findBySnapshotDateAndAccount(snapshotDate, account);
+                    .findBySnapshotDateAndAccount(snapshotEndOfMonthDate, account);
 
             if (snapshotOpt.isPresent() && !overwriteExisting) {
                 current = current.plusMonths(1);
@@ -98,13 +99,11 @@ public class PortfolioSnapshotService {
                     .findAllByAccountAndTransactionDateBetweenOrderByTransactionDateAscIdAsc(
                             account,
                             firstTransactionDate,
-                            snapshotDate
+                            snapshotEndOfMonthDate
                     );
 
-            LocalDate startOfMonth = snapshotDate.withDayOfMonth(1);
-
             List<PositionReconstructionResponseDTO> positions = positionReconstructionService
-                    .reconstructPosition(account, transactions);
+                    .reconstructPosition(transactions);
 
             BigDecimal totalInvested = BigDecimal.ZERO;
             BigDecimal totalMarketValue = BigDecimal.ZERO;
@@ -114,8 +113,8 @@ public class PortfolioSnapshotService {
                 AssetQuoteHistory assetQuote = assetQuoteHistoryRepository
                         .findFirstByAssetAndQuoteDateBetweenOrderByQuoteDateDesc(
                                 position.asset(),
-                                startOfMonth,
-                                snapshotDate
+                                snapshotStartOfMonth,
+                                snapshotEndOfMonthDate
                         );
 
                 BigDecimal closingPrice = (assetQuote != null) ? assetQuote.getPrice() : position.averagePrice();
@@ -127,18 +126,8 @@ public class PortfolioSnapshotService {
                 );
             }
 
-            PortfolioSnapshot snapshot;
-            if (snapshotOpt.isPresent()) {
-                snapshot = snapshotOpt.get();
-                snapshot.update(totalInvested, totalMarketValue);
-                snapshot = portfolioSnapshotRepository.save(snapshot);
-
-                snapshotItemRepository.deleteAllBySnapshot(snapshot);
-                snapshotItemRepository.flush();
-            } else {
-                snapshot = PortfolioSnapshot.create(account, snapshotDate, totalInvested, totalMarketValue);
-                snapshot = portfolioSnapshotRepository.save(snapshot);
-            }
+            PortfolioSnapshot snapshot = PortfolioSnapshot.create(account, snapshotEndOfMonthDate, totalInvested, totalMarketValue);
+            PortfolioSnapshot snapshotSaved = portfolioSnapshotRepository.save(snapshot);
 
             List<PortfolioSnapshotItem> items = new ArrayList<>();
             for (PositionReconstructionResponseDTO position : positions) {
@@ -146,7 +135,7 @@ public class PortfolioSnapshotService {
                 BigDecimal itemMarketValue = BigDecimal.valueOf(position.quantity()).multiply(closingPrice);
 
                 items.add(PortfolioSnapshotItem.create(
-                        snapshot,
+                        snapshotSaved,
                         position.asset(),
                         position.quantity(),
                         position.averagePrice(),

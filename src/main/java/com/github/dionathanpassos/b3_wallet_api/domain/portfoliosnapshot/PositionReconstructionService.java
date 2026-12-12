@@ -23,7 +23,7 @@ public class PositionReconstructionService {
 
     private final TransactionRepository transactionRepository;
 
-    public List<PositionReconstructionResponseDTO> reconstructPosition(Account account, List<Transaction> transactions) {
+    public List<PositionReconstructionResponseDTO> reconstructPosition(List<Transaction> transactions) {
 
         Map<Asset, List<Transaction>> transactionsByAsset = transactions.stream()
                 .collect(Collectors.groupingBy(Transaction::getAsset));

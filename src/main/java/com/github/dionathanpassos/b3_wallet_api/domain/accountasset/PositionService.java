@@ -27,10 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -94,9 +91,14 @@ public class PositionService {
     @Transactional
     public void recalculatePosition(List<Transaction> transactions, Account account, Asset asset, User user) {
 
-        AccountAsset position = accountAssetRepository.findByAccountAndAssetAndAccountUserId(account, asset, user.getId())
-                .orElseGet(() -> AccountAsset.create(account, asset));
+        Optional<AccountAsset> existing = accountAssetRepository.findByAccountAndAssetAndAccountUserId(account, asset, user.getId());
 
+        if (transactions.isEmpty()) {
+            existing.ifPresent(accountAssetRepository::delete);
+            return;
+        }
+
+        AccountAsset position = existing.orElseGet(() -> AccountAsset.create(account, asset));
         position.resetPosition();
 
         for (Transaction transaction : transactions) {

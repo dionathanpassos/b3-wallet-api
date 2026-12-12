@@ -108,7 +108,9 @@ public class TransactionService {
         Transaction transaction = transactionRepository.findByIdAndAccountUser(id, user)
                 .orElseThrow(() -> new ResourceNotFoundException("Transação não encontrada"));
 
-        Account account = transaction.getAccount();
+        Account account = accountRepository.findByIdForUpdate(transaction.getAccount().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Conta não encontrada"));
+
 
         List<Transaction> transactions = transactionRepository.findAllByAccountUserAndAssetAndAccountAndIdNotOrderByTransactionDateAscIdAsc(
                 user,
